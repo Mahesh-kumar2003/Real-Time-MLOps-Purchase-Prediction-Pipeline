@@ -1,0 +1,8 @@
+artifact_location: s3://mlops-ecommerce-project/mlflow-artifacts/415064484868354420
+creation_time: 1779443461214
+experiment_id: '415064484868354420'
+last_update_time: 1779443461214
+lifecycle_stage: active
+name: ecommerce-purchase-prediction
+trace_location: null
+workspace: default

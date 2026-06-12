@@ -1,0 +1,14 @@
+artifact_uri: s3://mlops-ecommerce-project/mlflow-artifacts/415064484868354420/6adcec717bb540ca8fcff5e1ca69144a/artifacts
+end_time: 1779443670961
+entry_point_name: ''
+experiment_id: '415064484868354420'
+lifecycle_stage: active
+run_id: 6adcec717bb540ca8fcff5e1ca69144a
+run_name: colorful-cat-993
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1779443461615
+status: 4
+tags: []
+user_id: root

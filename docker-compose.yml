@@ -1,0 +1,224 @@
+version: '3.8'
+
+services:
+  # ===================================================
+  # ZOOKEEPER
+  # ===================================================
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.4.0
+    container_name: zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    ports:
+      - "2181:2181"
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "2181"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+  # ===================================================
+  # KAFKA
+  # ===================================================
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    restart: always
+
+  # ===================================================
+  # PRODUCER
+  # ===================================================
+  producer:
+    build: ./kafka/producer
+    container_name: producer
+    depends_on:
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ./data:/data
+   #restart: always 
+
+  # ===================================================
+  # CONSUMER
+  # ===================================================
+  consumer:
+    build: ./kafka/consumer
+    container_name: consumer
+    depends_on:
+      kafka:
+        condition: service_healthy
+    env_file:
+      - ./kafka/consumer/.env
+    #restart: always
+
+  # ===================================================
+  # MLFLOW
+  # ===================================================
+  mlflow:
+    build: ./mlflow
+    container_name: mlflow
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./mlflow/.env
+    environment:
+    - MLFLOW_SERVER_ALLOW_ORIGIN=*
+    - MLFLOW_FLASK_SERVER_HOST=0.0.0.0
+    volumes:
+      - ./mlflow/experiments:/mlflow/experiments
+    restart: always
+   
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - mlflow
+    restart: always
+
+
+  # ===================================================
+  # SPARK MASTER
+  # ===================================================
+  spark-master:
+    image: apache/spark:3.5.0
+    container_name: spark-master
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master
+    ports:
+      - "8081:8080"     # Spark UI
+      - "7077:7077"     # Spark Master port
+    env_file:
+      - ./spark/.env
+
+  # ===================================================
+  # SPARK WORKER
+  # ===================================================
+  spark-worker:
+    image: apache/spark:3.5.0
+    container_name: spark-worker
+    command: /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker spark://spark-master:7077
+    depends_on:
+      - spark-master
+    env_file:
+      - ./spark/.env
+
+  # ===================================================
+  # SPARK PREPROCESSING
+  # ===================================================
+  spark-preprocessing:
+    build: ./spark
+    container_name: spark-preprocessing
+    #depends_on:
+     # - spark-master
+     # - spark-worker
+    env_file:
+      - ./spark/.env
+    command: >
+      /opt/spark/bin/spark-submit
+      --master spark://spark-master:7077
+      --packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.262
+      --conf spark.hadoop.fs.s3a.access.key=${AWS_ACCESS_KEY}
+      --conf spark.hadoop.fs.s3a.secret.key=${AWS_SECRET_KEY}
+      --conf spark.hadoop.fs.s3a.endpoint=s3.amazonaws.com
+      --conf spark.hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
+      preprocessing.py
+
+  # ===================================================
+  # SPARK FEATURE ENGINEERING
+  # ===================================================
+  spark-features:
+    build: ./spark
+    container_name: spark-features
+    #depends_on:
+     # - spark-preprocessing
+    env_file:
+      - ./spark/.env
+    command: >
+      /opt/spark/bin/spark-submit
+      --master spark://spark-master:7077
+      --packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.262
+      --conf spark.hadoop.fs.s3a.access.key=${AWS_ACCESS_KEY}
+      --conf spark.hadoop.fs.s3a.secret.key=${AWS_SECRET_KEY}
+      --conf spark.hadoop.fs.s3a.endpoint=s3.amazonaws.com
+      --conf spark.hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
+      featureEngineering.py
+
+  # ===================================================
+  # SPARK MODEL TRAINING
+  # ===================================================
+  spark-training:
+    build: ./spark
+    container_name: spark-training
+    #depends_on:
+     # - spark-features
+     # - mlflow
+    env_file:
+      - ./spark/.env
+    environment:
+      - MLFLOW_TRACKING_URI=http://nginx:80
+    command: >
+      /opt/spark/bin/spark-submit
+      --master spark://spark-master:7077
+      --packages org.apache.hadoop:hadoop-aws:3.3.4,com.amazonaws:aws-java-sdk-bundle:1.12.262
+      --conf spark.hadoop.fs.s3a.access.key=${AWS_ACCESS_KEY}
+      --conf spark.hadoop.fs.s3a.secret.key=${AWS_SECRET_KEY}
+      --conf spark.hadoop.fs.s3a.endpoint=s3.amazonaws.com
+      --conf spark.hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem
+      trainmodel.py
+    volumes:
+      - ./model:/app/model
+
+  # ===================================================
+  # FASTAPI
+  # ===================================================
+  api:
+    build: ./api
+    container_name: ml-api
+    ports:
+      - "8000:8000"
+    depends_on:
+      - kafka
+    volumes:
+      - ./api:/app
+    environment:
+      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY}
+      - AWS_SECRET_KEY=${AWS_SECRET_KEY}
+      - AWS_REGION=ap-south-1
+
+  # ===================================================
+  # AIRFLOW
+  # ===================================================
+  airflow:
+    build: ./airflow
+    container_name: airflow
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/opt/airflow
+    depends_on:
+      - kafka
+    environment:
+      - _PIP_ADDITIONAL_REQUIREMENTS=pyspark mlflow boto3
+    command: standalone

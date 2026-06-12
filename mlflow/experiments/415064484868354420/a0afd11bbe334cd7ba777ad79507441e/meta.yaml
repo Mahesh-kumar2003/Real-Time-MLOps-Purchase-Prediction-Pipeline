@@ -1,0 +1,14 @@
+artifact_uri: s3://mlops-ecommerce-project/mlflow-artifacts/415064484868354420/a0afd11bbe334cd7ba777ad79507441e/artifacts
+end_time: 1779450870085
+entry_point_name: ''
+experiment_id: '415064484868354420'
+lifecycle_stage: active
+run_id: a0afd11bbe334cd7ba777ad79507441e
+run_name: RandomForest
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1779450618629
+status: 3
+tags: []
+user_id: root

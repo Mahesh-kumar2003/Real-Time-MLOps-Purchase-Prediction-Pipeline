@@ -1,0 +1,14 @@
+artifact_uri: s3://mlops-ecommerce-project/mlflow-artifacts/415064484868354420/cf2a35d61950463bba46824a5d9d51bd/artifacts
+end_time: 1779444931409
+entry_point_name: ''
+experiment_id: '415064484868354420'
+lifecycle_stage: active
+run_id: cf2a35d61950463bba46824a5d9d51bd
+run_name: zealous-owl-793
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1779444725079
+status: 4
+tags: []
+user_id: root

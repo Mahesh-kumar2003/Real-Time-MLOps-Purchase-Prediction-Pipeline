@@ -1,0 +1,14 @@
+artifact_uri: s3://mlops-ecommerce-project/mlflow-artifacts/415064484868354420/3068473e1e8c4603a578479f2ab31575/artifacts
+end_time: 1779447283515
+entry_point_name: ''
+experiment_id: '415064484868354420'
+lifecycle_stage: active
+run_id: 3068473e1e8c4603a578479f2ab31575
+run_name: GradientBoosting
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1779447112132
+status: 3
+tags: []
+user_id: root

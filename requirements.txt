@@ -1,0 +1,11 @@
+pandas
+kafka-python
+boto3
+pyspark
+scikit-learn
+mlflow
+fastapi
+uvicorn
+joblib
+apache-airflow
+pydantic

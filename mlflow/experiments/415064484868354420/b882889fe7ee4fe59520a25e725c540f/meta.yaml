@@ -1,0 +1,14 @@
+artifact_uri: s3://mlops-ecommerce-project/mlflow-artifacts/415064484868354420/b882889fe7ee4fe59520a25e725c540f/artifacts
+end_time: 1779538107578
+entry_point_name: ''
+experiment_id: '415064484868354420'
+lifecycle_stage: active
+run_id: b882889fe7ee4fe59520a25e725c540f
+run_name: DecisionTree
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1779538039751
+status: 3
+tags: []
+user_id: root

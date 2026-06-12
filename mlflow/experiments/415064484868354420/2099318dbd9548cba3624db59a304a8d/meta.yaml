@@ -1,0 +1,14 @@
+artifact_uri: s3://mlops-ecommerce-project/mlflow-artifacts/415064484868354420/2099318dbd9548cba3624db59a304a8d/artifacts
+end_time: 1779538166377
+entry_point_name: ''
+experiment_id: '415064484868354420'
+lifecycle_stage: active
+run_id: 2099318dbd9548cba3624db59a304a8d
+run_name: LogisticRegression
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1779538107645
+status: 3
+tags: []
+user_id: root
